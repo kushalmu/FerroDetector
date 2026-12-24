@@ -49,7 +49,7 @@ enum class AudioMode(val label: String, val subtitle: String) {
 
 enum class SignalTier(val label: String) {
     AMBIENT("NOMINAL"),
-    TRACE("TRACE"),
+    TRACE("SIGNAL"),
     FERROUS("LOCK"),
     CRITICAL("SATURATE")
 }

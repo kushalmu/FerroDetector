@@ -1,40 +1,117 @@
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <path
-        android:fillColor="#090A0D"
-        android:pathData="M0,0h108v108h-108z" />
+
+    <!-- Soft alabaster porcelain base gradient -->
+    <path android:pathData="M0,0h108v108h-108z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:endX="108"
+                android:endY="108"
+                android:startX="0"
+                android:startY="0"
+                android:type="linear">
+                <item android:color="#FFF7F8FA" android:offset="0.0" />
+                <item android:color="#FFE7EAEE" android:offset="0.55" />
+                <item android:color="#FFDDE1E8" android:offset="1.0" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- Subtle ambient ring shadow -->
     <path
         android:fillColor="#00000000"
+        android:pathData="M54,56m-32,0a32,32 0,1 1,64 0a32,32 0,1 1,-64 0"
+        android:strokeWidth="2.4"
+        android:strokeColor="#1418202C" />
+
+    <!-- Outer porcelain bezel dial face -->
+    <path
         android:pathData="M54,54m-31,0a31,31 0,1 1,62 0a31,31 0,1 1,-62 0"
-        android:strokeWidth="1.5"
-        android:strokeColor="#2A2F38" />
+        android:strokeWidth="1.2"
+        android:strokeColor="#FFFFFFFF">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:centerX="44"
+                android:centerY="38"
+                android:gradientRadius="48"
+                android:type="radial">
+                <item android:color="#FFFFFFFF" android:offset="0.0" />
+                <item android:color="#FFF1F3F6" android:offset="0.65" />
+                <item android:color="#FFE1E5EC" android:offset="1.0" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- Subtle precision scale ticks (4 cardinal + 4 diagonal) -->
     <path
         android:fillColor="#00000000"
-        android:pathData="M32.1,75.9A31,31 0,1 1,75.9 75.9"
-        android:strokeWidth="3.5"
-        android:strokeColor="#E8A838"
+        android:pathData="M54,28v4M54,76v4M28,54h4M76,54h4"
+        android:strokeWidth="1.6"
+        android:strokeColor="#FF8E96A4"
         android:strokeLineCap="round" />
     <path
         android:fillColor="#00000000"
-        android:pathData="M54,23A31,31 0,0 1,75.9 75.9"
-        android:strokeWidth="3.5"
-        android:strokeColor="#FF4D29"
+        android:pathData="M35.6,35.6l2.4,2.4M70,70l2.4,2.4M72.4,35.6l-2.4,2.4M38,70l-2.4,2.4"
+        android:strokeWidth="1.2"
+        android:strokeColor="#FFB3BAC6"
         android:strokeLineCap="round" />
+
+    <!-- Recessed sweep track arc -->
     <path
         android:fillColor="#00000000"
-        android:pathData="M54,54m-17,0a17,17 0,1 1,34 0a17,17 0,1 1,-34 0"
-        android:strokeWidth="1"
-        android:strokeColor="#4A5260" />
-    <path
-        android:fillColor="#FF4D29"
-        android:pathData="M54,54m-5,0a5,5 0,1 1,10 0a5,5 0,1 1,-10 0" />
-    <path
-        android:fillColor="#E6ECF5"
-        android:pathData="M54,20v8M54,80v8M20,54h8M80,54h8"
-        android:strokeWidth="1.5"
-        android:strokeColor="#6E7887"
+        android:pathData="M36.3,71.7A25,25 0,1 1,71.7 71.7"
+        android:strokeWidth="3.2"
+        android:strokeColor="#2B7F8998"
         android:strokeLineCap="round" />
+
+    <!-- Active terracotta arc segment -->
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M54,29A25,25 0,0 1,71.7 36.3"
+        android:strokeWidth="3.4"
+        android:strokeColor="#FFD9633B"
+        android:strokeLineCap="round" />
+
+    <!-- Tapered physical terracotta needle emerging from beneath center dome -->
+    <path
+        android:fillColor="#2018202C"
+        android:pathData="M54,55.5L70.5,39.2L56.5,57.5Z" />
+    <path
+        android:fillColor="#FFD9633B"
+        android:pathData="M52,52.8L70.2,37.8L55.2,56.0Z" />
+
+    <!-- Frosted central glass dome cap -->
+    <path
+        android:pathData="M54,54m-13.5,0a13.5,13.5 0,1 1,27 0a13.5,13.5 0,1 1,-27 0"
+        android:strokeWidth="1.1"
+        android:strokeColor="#FFFFFFFF">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:centerX="49"
+                android:centerY="47"
+                android:gradientRadius="20"
+                android:type="radial">
+                <item android:color="#FFFFFFFF" android:offset="0.0" />
+                <item android:color="#FFEEF0F4" android:offset="0.68" />
+                <item android:color="#FFD8DCE4" android:offset="1.0" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- Upper specular crescent highlight on glass dome -->
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M45.5,47.5A10.5,8.5 0,0 1,62.5 47.5"
+        android:strokeWidth="1.6"
+        android:strokeColor="#CCFFFFFF"
+        android:strokeLineCap="round" />
+
+    <!-- Minimal precision center jewel -->
+    <path
+        android:fillColor="#FF1A1E26"
+        android:pathData="M54,54m-3.2,0a3.2,3.2 0,1 1,6.4 0a3.2,3.2 0,1 1,-6.4 0" />
 </vector>

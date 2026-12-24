@@ -109,9 +109,9 @@ fun ScanScreen(
             baselineUt = state.baselineUt,
             scaleMax = state.mode.scaleMax,
             noiseRms = state.noiseFloorRms,
-            height = 104.dp,
-            headerLabel = "LIVE FLUX TRACE",
-            rightBadge = state.audioMode.label
+            height = 114.dp,
+            headerLabel = null,
+            rightBadge = null
         )
 
         Spacer(modifier = Modifier.height(14.dp))

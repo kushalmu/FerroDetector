@@ -82,7 +82,7 @@ fun FerroTopRail(
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
-        // Minimal porcelain/glass brand stamp + pulsing live pill
+        // Minimal porcelain/glass brand stamp + subtle pulsing sensor indicator dot
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
                 text = "FERRO",
@@ -90,27 +90,18 @@ fun FerroTopRail(
             )
             Spacer(modifier = Modifier.width(10.dp))
             val ledColor = if (isLiveHardware && hasHardwareSensor) p.accent else p.accentWarm
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
+            Box(
+                contentAlignment = Alignment.Center,
                 modifier = Modifier
-                    .tactileClickable(onClick = onToggleSource)
+                    .size(22.dp)
+                    .tactileClickable(pressedScale = 0.88f, onClick = onToggleSource)
                     .machinedCard(cornerRadius = 100.dp, elevation = 5.dp)
-                    .padding(horizontal = 10.dp, vertical = 5.dp)
             ) {
                 Box(
                     modifier = Modifier
-                        .size(6.dp)
+                        .size(7.dp)
                         .graphicsLayer { alpha = pulse }
                         .background(ledColor, CircleShape)
-                )
-                Spacer(modifier = Modifier.width(6.dp))
-                Text(
-                    text = if (isLiveHardware && hasHardwareSensor) "LIVE" else "SIM",
-                    style = FerroType.MicroLabel.copy(
-                        color = p.inkSecondary,
-                        fontSize = 9.sp,
-                        letterSpacing = 1.4.sp
-                    )
                 )
             }
         }

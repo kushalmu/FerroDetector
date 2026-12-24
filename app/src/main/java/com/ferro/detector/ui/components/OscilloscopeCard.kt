@@ -35,8 +35,8 @@ fun OscilloscopeCard(
     scaleMax: Float,
     noiseRms: Float,
     height: Dp = 112.dp,
-    headerLabel: String = "FLUX TRACE",
-    rightBadge: String = "60 HZ",
+    headerLabel: String? = "FLUX TRACE",
+    rightBadge: String? = "60 HZ",
     showRibbon: Boolean = true,
     modifier: Modifier = Modifier
 ) {
@@ -47,27 +47,31 @@ fun OscilloscopeCard(
             .machinedCard(cornerRadius = 22.dp, elevation = 10.dp)
             .padding(14.dp)
     ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 4.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(
-                text = headerLabel,
-                style = FerroType.MicroLabel.copy(color = p.inkSecondary)
-            )
-            Text(
-                text = "RMS %.2f µT  ·  %s".format(noiseRms, rightBadge),
-                style = FerroType.MicroLabel.copy(
-                    color = p.inkMuted,
-                    fontSize = 8.5.sp,
-                    letterSpacing = 1.1.sp
+        if (!headerLabel.isNullOrBlank() || !rightBadge.isNullOrBlank()) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 4.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = headerLabel.orEmpty(),
+                    style = FerroType.MicroLabel.copy(color = p.inkSecondary)
                 )
-            )
+                if (!rightBadge.isNullOrBlank()) {
+                    Text(
+                        text = "RMS %.2f µT  ·  %s".format(noiseRms, rightBadge),
+                        style = FerroType.MicroLabel.copy(
+                            color = p.inkMuted,
+                            fontSize = 8.5.sp,
+                            letterSpacing = 1.1.sp
+                        )
+                    )
+                }
+            }
+            Spacer(modifier = Modifier.height(8.dp))
         }
-        Spacer(modifier = Modifier.height(8.dp))
         Canvas(
             modifier = Modifier
                 .fillMaxWidth()
