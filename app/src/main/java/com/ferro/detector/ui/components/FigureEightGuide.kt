@@ -19,16 +19,14 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.unit.dp
-import com.ferro.detector.ui.theme.FerroColors
+import com.ferro.detector.ui.theme.FerroTheme
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
 
-/**
- * Animated lemniscate (figure-8) path showing users how to calibrate the 3-axis magnetometer.
- */
 @Composable
 fun FigureEightCalibrationCanvas(modifier: Modifier = Modifier) {
+    val p = FerroTheme.colors
     val infinite = rememberInfiniteTransition(label = "fig8")
     val phase by infinite.animateFloat(
         initialValue = 0f,
@@ -40,7 +38,7 @@ fun FigureEightCalibrationCanvas(modifier: Modifier = Modifier) {
     Canvas(
         modifier = modifier
             .fillMaxWidth()
-            .height(110.dp)
+            .height(106.dp)
     ) {
         val cx = size.width / 2f
         val cy = size.height / 2f
@@ -49,50 +47,37 @@ fun FigureEightCalibrationCanvas(modifier: Modifier = Modifier) {
 
         fun pointAt(t: Double): Offset {
             val denom = 1.0 + sin(t) * sin(t)
-            val x = cx + (rx * cos(t) / denom).toFloat()
-            val y = cy + (ry * sin(t) * cos(t) / denom).toFloat()
-            return Offset(x, y)
+            return Offset(
+                cx + (rx * cos(t) / denom).toFloat(),
+                cy + (ry * sin(t) * cos(t) / denom).toFloat()
+            )
         }
 
         val track = Path()
-        val steps = 120
-        for (i in 0..steps) {
-            val t = (i.toDouble() / steps) * 2.0 * PI
-            val p = pointAt(t)
-            if (i == 0) track.moveTo(p.x, p.y) else track.lineTo(p.x, p.y)
+        for (i in 0..120) {
+            val pt = pointAt((i.toDouble() / 120.0) * 2.0 * PI)
+            if (i == 0) track.moveTo(pt.x, pt.y) else track.lineTo(pt.x, pt.y)
         }
-        drawPath(
-            path = track,
-            color = FerroColors.Hairline,
-            style = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round)
-        )
+        drawPath(track, p.dialTrack, style = Stroke(2.2.dp.toPx(), cap = StrokeCap.Round))
 
-        // Glowing trailing arc
         val trail = Path()
-        val trailSteps = 28
-        for (i in 0..trailSteps) {
-            val t = phase.toDouble() - (i.toDouble() / trailSteps) * 1.15
-            val p = pointAt(t)
-            if (i == 0) trail.moveTo(p.x, p.y) else trail.lineTo(p.x, p.y)
+        for (i in 0..28) {
+            val pt = pointAt(phase.toDouble() - (i.toDouble() / 28.0) * 1.15)
+            if (i == 0) trail.moveTo(pt.x, pt.y) else trail.lineTo(pt.x, pt.y)
         }
         drawPath(
-            path = trail,
-            brush = Brush.linearGradient(
-                listOf(FerroColors.Vermilion, FerroColors.Amber.copy(alpha = 0.08f))
-            ),
-            style = Stroke(width = 2.8.dp.toPx(), cap = StrokeCap.Round)
+            trail,
+            Brush.linearGradient(listOf(p.accent, p.accentWarm.copy(alpha = 0.08f))),
+            style = Stroke(3.dp.toPx(), cap = StrokeCap.Round)
         )
 
         val head = pointAt(phase.toDouble())
         drawCircle(
-            brush = Brush.radialGradient(
-                listOf(FerroColors.Vermilion.copy(alpha = 0.7f), Color.Transparent),
-                center = head,
-                radius = 16.dp.toPx()
-            ),
-            radius = 16.dp.toPx(),
-            center = head
+            Brush.radialGradient(listOf(p.accent.copy(alpha = 0.55f), Color.Transparent), head, 15.dp.toPx()),
+            15.dp.toPx(),
+            head
         )
-        drawCircle(color = Color.White, radius = 3.5.dp.toPx(), center = head)
+        drawCircle(Color.White, 3.5.dp.toPx(), head)
+        drawCircle(p.accent, 3.5.dp.toPx(), head, style = Stroke(1.2.dp.toPx()))
     }
 }

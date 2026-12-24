@@ -7,8 +7,10 @@ import com.ferro.detector.audio.FerroAcousticEngine
 import com.ferro.detector.data.AnomalyLogEntry
 import com.ferro.detector.data.AnomalyLogRepository
 import com.ferro.detector.data.AppTab
+import com.ferro.detector.data.AppTheme
 import com.ferro.detector.data.AudioMode
 import com.ferro.detector.data.DetectionMode
+import com.ferro.detector.data.FerroSettingsRepository
 import com.ferro.detector.data.FerroUiState
 import com.ferro.detector.data.MagneticSample
 import com.ferro.detector.sensor.MagnetometerDataSource
@@ -25,7 +27,9 @@ import kotlin.math.sqrt
 class FerroViewModel(application: Application) : AndroidViewModel(application) {
     private val dataSource = MagnetometerDataSource(application)
     private val logRepo = AnomalyLogRepository(application)
+    private val settingsRepo = FerroSettingsRepository(application)
     private val acousticEngine = FerroAcousticEngine(application)
+    private val initialSettings = settingsRepo.load()
 
     private val historyCapacity = 160
     private val magBuffer = ArrayDeque<Float>(historyCapacity)
@@ -44,8 +48,15 @@ class FerroViewModel(application: Application) : AndroidViewModel(application) {
 
     private val _uiState = MutableStateFlow(
         FerroUiState(
+            theme = initialSettings.theme,
+            mode = initialSettings.mode,
+            audioMode = initialSettings.audioMode,
+            hapticsEnabled = initialSettings.hapticsEnabled,
+            sensitivity = initialSettings.sensitivity,
+            damping = initialSettings.damping,
+            timebaseSeconds = initialSettings.timebaseSeconds,
             hasHardwareSensor = dataSource.hasHardwareSensor,
-            isLiveHardware = dataSource.hasHardwareSensor,
+            isLiveHardware = dataSource.hasHardwareSensor && initialSettings.preferLiveHardware,
             logs = logRepo.loadLogs(),
             historyMag = List(64) { 45.7f },
             historyDeltaX = List(64) { 0f },
@@ -57,7 +68,7 @@ class FerroViewModel(application: Application) : AndroidViewModel(application) {
 
     init {
         acousticEngine.start()
-        restartSensorStream(useLive = dataSource.hasHardwareSensor)
+        restartSensorStream(useLive = dataSource.hasHardwareSensor && initialSettings.preferLiveHardware)
     }
 
     fun onResume() {
@@ -83,25 +94,35 @@ class FerroViewModel(application: Application) : AndroidViewModel(application) {
         _uiState.update { it.copy(activeTab = tab) }
     }
 
+    fun selectTheme(theme: AppTheme) {
+        settingsRepo.save(theme = theme)
+        _uiState.update { it.copy(theme = theme) }
+        acousticEngine.playTareClick()
+    }
+
     fun selectMode(mode: DetectionMode) {
         acousticEngine.playTareClick()
+        settingsRepo.save(mode = mode)
         _uiState.update { it.copy(mode = mode) }
     }
 
     fun cycleAudioMode() {
         val all = AudioMode.entries
         val next = all[(all.indexOf(_uiState.value.audioMode) + 1) % all.size]
+        settingsRepo.save(audioMode = next)
         _uiState.update { it.copy(audioMode = next) }
         acousticEngine.playTareClick()
     }
 
     fun setAudioMode(mode: AudioMode) {
+        settingsRepo.save(audioMode = mode)
         _uiState.update { it.copy(audioMode = mode) }
         acousticEngine.playTareClick()
     }
 
     fun toggleHaptics() {
         val next = !_uiState.value.hapticsEnabled
+        settingsRepo.save(hapticsEnabled = next)
         _uiState.update { it.copy(hapticsEnabled = next) }
         if (next) acousticEngine.playTareClick()
     }
@@ -109,6 +130,7 @@ class FerroViewModel(application: Application) : AndroidViewModel(application) {
     fun toggleSource() {
         val state = _uiState.value
         val nextLive = if (!state.hasHardwareSensor) false else !state.isLiveHardware
+        settingsRepo.save(preferLiveHardware = nextLive)
         initializedFilter = false
         magBuffer.clear()
         dxBuffer.clear()
@@ -141,7 +163,8 @@ class FerroViewModel(application: Application) : AndroidViewModel(application) {
                 baselineY = s.y,
                 baselineZ = s.z,
                 peakUt = s.magnitude,
-                peakDeltaUt = 0f
+                peakDeltaUt = 0f,
+                tarePulseToken = s.tarePulseToken + 1
             )
         }
     }
@@ -159,15 +182,20 @@ class FerroViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun setTimebase(seconds: Int) {
+        settingsRepo.save(timebaseSeconds = seconds)
         _uiState.update { it.copy(timebaseSeconds = seconds) }
     }
 
     fun setSensitivity(value: Float) {
-        _uiState.update { it.copy(sensitivity = value.coerceIn(0.5f, 2.5f)) }
+        val clamped = value.coerceIn(0.5f, 2.5f)
+        settingsRepo.save(sensitivity = clamped)
+        _uiState.update { it.copy(sensitivity = clamped) }
     }
 
     fun setDamping(value: Float) {
-        _uiState.update { it.copy(damping = value.coerceIn(0.08f, 0.70f)) }
+        val clamped = value.coerceIn(0.08f, 0.70f)
+        settingsRepo.save(damping = clamped)
+        _uiState.update { it.copy(damping = clamped) }
     }
 
     fun setCalibrationSheetVisible(visible: Boolean) {

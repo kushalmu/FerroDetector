@@ -1,17 +1,28 @@
 package com.ferro.detector.ui.components
 
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -21,9 +32,9 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.VolumeOff
 import androidx.compose.material.icons.automirrored.outlined.VolumeUp
 import androidx.compose.material.icons.outlined.GraphicEq
-import androidx.compose.material.icons.outlined.Radar
+import androidx.compose.material.icons.outlined.Speed
+import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material.icons.outlined.Vibration
-import androidx.compose.material.icons.rounded.BookmarkBorder
 import androidx.compose.material.icons.rounded.Explore
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -32,13 +43,16 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.ferro.detector.data.AppTab
 import com.ferro.detector.data.AudioMode
-import com.ferro.detector.ui.theme.FerroColors
+import com.ferro.detector.ui.theme.FerroTheme
 import com.ferro.detector.ui.theme.FerroType
 
 @Composable
@@ -52,77 +66,67 @@ fun FerroTopRail(
     onToggleHaptics: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val p = FerroTheme.colors
+    val infinite = rememberInfiniteTransition(label = "live_led")
+    val pulse by infinite.animateFloat(
+        initialValue = 0.55f,
+        targetValue = 1.0f,
+        animationSpec = infiniteRepeatable(tween(1100, easing = LinearEasing), RepeatMode.Reverse),
+        label = "led_pulse"
+    )
+
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 18.dp, vertical = 10.dp),
+            .padding(horizontal = 20.dp, vertical = 10.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
-        // Brand Identity: Leica-style restrained wordmark + MK·IV stamp
+        // Minimal porcelain/glass brand stamp + pulsing live pill
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(
-                modifier = Modifier
-                    .size(7.dp)
-                    .background(FerroColors.Vermilion, CircleShape)
-            )
-            Spacer(modifier = Modifier.width(8.dp))
             Text(
                 text = "FERRO",
-                style = FerroType.Wordmark.copy(color = FerroColors.InkPrimary)
+                style = FerroType.Wordmark.copy(color = p.inkPrimary)
             )
-            Spacer(modifier = Modifier.width(7.dp))
-            Text(
-                text = "MK·IV",
-                style = FerroType.MicroLabel.copy(
-                    color = FerroColors.InkGhost,
-                    fontSize = 8.5.sp,
-                    letterSpacing = 1.4.sp
-                ),
-                modifier = Modifier
-                    .border(0.6.dp, FerroColors.Hairline, RoundedCornerShape(4.dp))
-                    .padding(horizontal = 5.dp, vertical = 2.dp)
-            )
-        }
-
-        // Right Hardware Controls
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            val ledColor = if (isLiveHardware && hasHardwareSensor) FerroColors.EmeraldLed else FerroColors.Amber
+            Spacer(modifier = Modifier.width(10.dp))
+            val ledColor = if (isLiveHardware && hasHardwareSensor) p.accent else p.accentWarm
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier
-                    .clip(RoundedCornerShape(100.dp))
-                    .background(Color(0xFF12151C))
-                    .border(0.75.dp, FerroColors.Hairline, RoundedCornerShape(100.dp))
-                    .clickable(onClick = onToggleSource)
-                    .padding(horizontal = 9.dp, vertical = 6.dp)
+                    .tactileClickable(onClick = onToggleSource)
+                    .machinedCard(cornerRadius = 100.dp, elevation = 5.dp)
+                    .padding(horizontal = 10.dp, vertical = 5.dp)
             ) {
                 Box(
                     modifier = Modifier
-                        .size(5.dp)
+                        .size(6.dp)
+                        .graphicsLayer { alpha = pulse }
                         .background(ledColor, CircleShape)
                 )
-                Spacer(modifier = Modifier.width(5.dp))
+                Spacer(modifier = Modifier.width(6.dp))
                 Text(
                     text = if (isLiveHardware && hasHardwareSensor) "LIVE" else "SIM",
                     style = FerroType.MicroLabel.copy(
-                        color = FerroColors.InkSecondary,
-                        fontSize = 8.5.sp,
+                        color = p.inkSecondary,
+                        fontSize = 9.sp,
                         letterSpacing = 1.4.sp
                     )
                 )
             }
+        }
 
-            SmallRailIconButton(
+        // Tactile circular frosted glass audio & haptic buttons
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            GlassCircleButton(
                 icon = if (audioMode == AudioMode.MUTE) Icons.AutoMirrored.Outlined.VolumeOff else Icons.AutoMirrored.Outlined.VolumeUp,
                 active = audioMode != AudioMode.MUTE,
                 contentDescription = "Audio feedback",
                 onClick = onCycleAudio
             )
-            SmallRailIconButton(
+            GlassCircleButton(
                 icon = Icons.Outlined.Vibration,
                 active = hapticsEnabled,
                 contentDescription = "Haptics",
@@ -133,39 +137,47 @@ fun FerroTopRail(
 }
 
 @Composable
-private fun SmallRailIconButton(
+private fun GlassCircleButton(
     icon: ImageVector,
     active: Boolean,
     contentDescription: String,
     onClick: () -> Unit
 ) {
+    val p = FerroTheme.colors
     val tint by animateColorAsState(
-        targetValue = if (active) FerroColors.InkPrimary else FerroColors.InkMuted,
-        animationSpec = tween(180),
+        targetValue = if (active) p.inkPrimary else p.inkMuted,
+        animationSpec = tween(220),
         label = "rail_tint"
     )
     Box(
         contentAlignment = Alignment.Center,
         modifier = Modifier
-            .size(32.dp)
-            .clip(CircleShape)
-            .background(if (active) Color(0xFF191D26) else Color(0xFF0E1016))
-            .border(
-                width = 0.75.dp,
-                color = if (active) FerroColors.SpecularEdge else FerroColors.Hairline,
-                shape = CircleShape
-            )
-            .clickable(onClick = onClick)
+            .size(36.dp)
+            .tactileClickable(pressedScale = 0.90f, onClick = onClick)
+            .machinedCard(cornerRadius = 100.dp, elevation = if (active) 7.dp else 3.dp)
     ) {
         Icon(
             imageVector = icon,
             contentDescription = contentDescription,
             tint = tint,
-            modifier = Modifier.size(16.dp)
+            modifier = Modifier.size(17.dp)
         )
+        if (active) {
+            Box(
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .padding(bottom = 4.dp)
+                    .size(3.5.dp)
+                    .background(p.accent, CircleShape)
+            )
+        }
     }
 }
 
+/**
+ * Signature Floating Liquid-Glass Capsule Dock with a raised, glossy refractive lens bubble
+ * that slides smoothly with spring physics directly over the active icon.
+ */
 @Composable
 fun FerroBottomDock(
     activeTab: AppTab,
@@ -173,75 +185,140 @@ fun FerroBottomDock(
     onSelectTab: (AppTab) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    Row(
+    val p = FerroTheme.colors
+    val tabs = AppTab.entries
+    val selectedIndex = tabs.indexOf(activeTab).coerceAtLeast(0)
+
+    BoxWithConstraints(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 20.dp, vertical = 10.dp)
-            .machinedCard(
-                cornerRadius = 24.dp,
-                topColor = Color(0xF0151821),
-                bottomColor = Color(0xF50B0D12),
-                borderTop = FerroColors.SpecularEdge,
-                borderBottom = FerroColors.Hairline
+            .padding(horizontal = 26.dp, vertical = 12.dp)
+            .height(64.dp)
+            .shadow(
+                elevation = 16.dp,
+                shape = RoundedCornerShape(100.dp),
+                ambientColor = p.glassShadow,
+                spotColor = p.glassShadow
             )
-            .padding(horizontal = 6.dp, vertical = 6.dp),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically
+            .clip(RoundedCornerShape(100.dp))
+            .background(Brush.verticalGradient(listOf(p.dockTop, p.dockBottom)))
+            .border(
+                width = 1.dp,
+                brush = Brush.verticalGradient(listOf(p.glassEdgeTop, p.glassEdgeBottom)),
+                shape = RoundedCornerShape(100.dp)
+            )
+            .padding(horizontal = 6.dp, vertical = 5.dp)
     ) {
-        AppTab.entries.forEach { tab ->
-            val selected = tab == activeTab
-            val icon = when (tab) {
-                AppTab.SCAN -> Icons.Outlined.Radar
-                AppTab.VECTOR -> Icons.Rounded.Explore
-                AppTab.SCOPE -> Icons.Outlined.GraphicEq
-                AppTab.LOG -> Icons.Rounded.BookmarkBorder
-            }
-            val fg by animateColorAsState(
-                targetValue = if (selected) FerroColors.InkPrimary else FerroColors.InkMuted,
-                animationSpec = tween(180),
-                label = "tab_fg"
-            )
-            val labelText = if (tab == AppTab.LOG && logCount > 0) "LOG·$logCount" else tab.label
+        val slotWidth = maxWidth / tabs.size
+        val lensOffset by animateDpAsState(
+            targetValue = slotWidth * selectedIndex,
+            animationSpec = spring(dampingRatio = 0.66f, stiffness = 360f),
+            label = "lens_slide"
+        )
 
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Center,
-                modifier = Modifier
-                    .weight(1f)
-                    .height(48.dp)
-                    .clip(RoundedCornerShape(18.dp))
-                    .background(if (selected) Color(0xFF1F2430) else Color.Transparent)
-                    .border(
-                        width = if (selected) 0.75.dp else 0.dp,
-                        color = if (selected) FerroColors.SpecularEdge else Color.Transparent,
-                        shape = RoundedCornerShape(18.dp)
+        // Raised glossy liquid-glass lens bubble sliding behind active icon
+        Box(
+            modifier = Modifier
+                .offset(x = lensOffset)
+                .width(slotWidth)
+                .fillMaxHeight()
+                .padding(horizontal = 2.dp)
+                .shadow(
+                    elevation = 10.dp,
+                    shape = CircleShape,
+                    ambientColor = p.lensShadow,
+                    spotColor = p.lensShadow
+                )
+                .clip(CircleShape)
+                .background(
+                    Brush.radialGradient(
+                        colors = listOf(p.lensTop, p.lensMid, p.lensBottom)
                     )
-                    .clickable { onSelectTab(tab) }
-            ) {
-                Box(contentAlignment = Alignment.TopEnd) {
+                )
+                .border(
+                    width = 1.2.dp,
+                    brush = Brush.verticalGradient(
+                        listOf(p.lensRim, p.lensRim.copy(alpha = 0.25f), p.lensRim.copy(alpha = 0.7f))
+                    ),
+                    shape = CircleShape
+                )
+        ) {
+            // Subtle curved specular glass highlight on top crest of the lens
+            Box(
+                modifier = Modifier
+                    .align(Alignment.TopCenter)
+                    .padding(top = 5.dp)
+                    .fillMaxWidth(0.56f)
+                    .height(10.dp)
+                    .background(
+                        brush = Brush.verticalGradient(
+                            listOf(Color.White.copy(alpha = if (p.isDark) 0.28f else 0.78f), Color.Transparent)
+                        ),
+                        shape = RoundedCornerShape(100.dp)
+                    )
+            )
+        }
+
+        // Icon Row sitting crisp inside the dock
+        Row(
+            modifier = Modifier.fillMaxSize(),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            tabs.forEachIndexed { _, tab ->
+                val selected = tab == activeTab
+                val icon = when (tab) {
+                    AppTab.SCAN -> Icons.Outlined.Speed
+                    AppTab.VECTOR -> Icons.Rounded.Explore
+                    AppTab.SCOPE -> Icons.Outlined.GraphicEq
+                    AppTab.LOG -> Icons.Outlined.Tune
+                }
+                val iconScale by animateFloatAsState(
+                    targetValue = if (selected) 1.12f else 0.94f,
+                    animationSpec = spring(dampingRatio = 0.58f, stiffness = 420f),
+                    label = "icon_scale"
+                )
+                val iconTint by animateColorAsState(
+                    targetValue = if (selected) p.inkPrimary else p.inkMuted,
+                    animationSpec = tween(220),
+                    label = "icon_tint"
+                )
+
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxHeight()
+                        .tactileClickable(pressedScale = 0.88f) { onSelectTab(tab) }
+                ) {
                     Icon(
                         imageVector = icon,
                         contentDescription = tab.label,
-                        tint = fg,
-                        modifier = Modifier.size(18.dp)
+                        tint = iconTint,
+                        modifier = Modifier
+                            .size(22.dp)
+                            .graphicsLayer {
+                                scaleX = iconScale
+                                scaleY = iconScale
+                            }
                     )
                     if (selected) {
                         Box(
                             modifier = Modifier
+                                .align(Alignment.BottomCenter)
+                                .padding(bottom = 7.dp)
                                 .size(4.dp)
-                                .background(FerroColors.Vermilion, CircleShape)
+                                .background(p.accent, CircleShape)
+                        )
+                    } else if (tab == AppTab.LOG && logCount > 0) {
+                        Box(
+                            modifier = Modifier
+                                .align(Alignment.TopEnd)
+                                .padding(top = 12.dp, end = 16.dp)
+                                .size(4.dp)
+                                .background(p.accentWarm, CircleShape)
                         )
                     }
                 }
-                Spacer(modifier = Modifier.height(3.dp))
-                Text(
-                    text = labelText,
-                    style = FerroType.MicroLabel.copy(
-                        color = fg,
-                        fontSize = 8.5.sp,
-                        letterSpacing = 1.2.sp
-                    )
-                )
             }
         }
     }

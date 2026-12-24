@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -20,7 +19,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.ferro.detector.ui.theme.FerroColors
+import com.ferro.detector.ui.theme.FerroTheme
 import com.ferro.detector.ui.theme.FerroType
 import kotlin.math.abs
 
@@ -32,66 +31,44 @@ fun TriAxisBarStrip(
     scaleMax: Float,
     modifier: Modifier = Modifier
 ) {
+    val p = FerroTheme.colors
     Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .machinedCard(cornerRadius = 16.dp)
-            .padding(horizontal = 14.dp, vertical = 12.dp),
-        horizontalArrangement = Arrangement.spacedBy(14.dp)
+        modifier = modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        AxisBipolarCell(
-            axis = "X",
-            delta = deltaX,
-            scaleMax = scaleMax * 0.7f,
-            accent = FerroColors.AxisX,
-            modifier = Modifier.weight(1f)
-        )
-        AxisBipolarCell(
-            axis = "Y",
-            delta = deltaY,
-            scaleMax = scaleMax * 0.7f,
-            accent = FerroColors.AxisY,
-            modifier = Modifier.weight(1f)
-        )
-        AxisBipolarCell(
-            axis = "Z",
-            delta = deltaZ,
-            scaleMax = scaleMax * 0.7f,
-            accent = FerroColors.AxisZ,
-            modifier = Modifier.weight(1f)
-        )
+        AxisBipolarPill("X", deltaX, scaleMax * 0.7f, p.axisX, Modifier.weight(1f))
+        AxisBipolarPill("Y", deltaY, scaleMax * 0.7f, p.axisY, Modifier.weight(1f))
+        AxisBipolarPill("Z", deltaZ, scaleMax * 0.7f, p.axisZ, Modifier.weight(1f))
     }
 }
 
 @Composable
-private fun AxisBipolarCell(
+private fun AxisBipolarPill(
     axis: String,
     delta: Float,
     scaleMax: Float,
     accent: Color,
     modifier: Modifier = Modifier
 ) {
-    Column(modifier = modifier) {
+    val p = FerroTheme.colors
+    Column(
+        modifier = modifier
+            .machinedCard(cornerRadius = 18.dp, elevation = 8.dp)
+            .padding(horizontal = 12.dp, vertical = 10.dp)
+    ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    text = axis,
-                    style = FerroType.MicroLabel.copy(color = accent, fontSize = 10.sp)
-                )
-                Spacer(modifier = Modifier.width(3.dp))
-                Text(
-                    text = "AXIS",
-                    style = FerroType.MicroLabel.copy(color = FerroColors.InkGhost, fontSize = 7.5.sp)
-                )
-            }
+            Text(
+                text = axis,
+                style = FerroType.MicroLabel.copy(color = accent, fontSize = 10.sp)
+            )
             Text(
                 text = "%+.1f".format(delta),
                 style = FerroType.TelemetrySmall.copy(
-                    color = FerroColors.InkPrimary,
+                    color = p.inkPrimary,
                     fontSize = 11.5.sp,
                     fontWeight = FontWeight.Medium
                 )
@@ -105,7 +82,7 @@ private fun AxisBipolarCell(
         ) {
             val midX = size.width / 2f
             drawRoundRect(
-                color = Color(0xFF1A1F28),
+                color = p.dialTrack,
                 size = size,
                 cornerRadius = CornerRadius(2.dp.toPx(), 2.dp.toPx())
             )
@@ -120,9 +97,8 @@ private fun AxisBipolarCell(
                     cornerRadius = CornerRadius(2.dp.toPx(), 2.dp.toPx())
                 )
             }
-            // Zero center detent tick
             drawLine(
-                color = FerroColors.InkSecondary.copy(alpha = 0.7f),
+                color = p.inkMuted.copy(alpha = 0.7f),
                 start = Offset(midX, -1.5.dp.toPx()),
                 end = Offset(midX, size.height + 1.5.dp.toPx()),
                 strokeWidth = 1.dp.toPx()

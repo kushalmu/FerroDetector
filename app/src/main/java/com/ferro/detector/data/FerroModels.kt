@@ -61,6 +61,12 @@ enum class AppTab(val label: String) {
     LOG("LOG")
 }
 
+enum class AppTheme(val label: String, val subtitle: String, val isDark: Boolean) {
+    ALABASTER("Alabaster", "Porcelain daylight glass", false),
+    SMOKED("Titanium", "Smoked twilight glass", true),
+    GLACIER("Glacier", "Cool mist spatial glass", false)
+}
+
 @Immutable
 data class MagneticSample(
     val x: Float = 0f,
@@ -88,6 +94,7 @@ data class AnomalyLogEntry(
 @Immutable
 data class FerroUiState(
     val activeTab: AppTab = AppTab.SCAN,
+    val theme: AppTheme = AppTheme.ALABASTER,
     val mode: DetectionMode = DetectionMode.FERROUS,
     val audioMode: AudioMode = AudioMode.GEIGER,
     val hapticsEnabled: Boolean = true,
@@ -96,6 +103,7 @@ data class FerroUiState(
     val sensorAccuracy: Int = 3, // 0..3 matching SensorManager.SENSOR_STATUS_*
     val isFrozen: Boolean = false,
     val showCalibrationSheet: Boolean = false,
+    val tarePulseToken: Int = 0,
 
     // Current filtered reading
     val x: Float = 12.4f,

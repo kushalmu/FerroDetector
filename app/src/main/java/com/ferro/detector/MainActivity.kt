@@ -6,8 +6,13 @@ import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
-import androidx.compose.animation.Crossfade
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -15,26 +20,27 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ferro.detector.data.AnomalyLogRepository
 import com.ferro.detector.data.AppTab
+import com.ferro.detector.data.AppTheme
 import com.ferro.detector.data.AudioMode
 import com.ferro.detector.data.DetectionMode
 import com.ferro.detector.data.FerroUiState
 import com.ferro.detector.sensor.MagnetometerDataSource
+import com.ferro.detector.ui.components.AmbientOrbsBackdrop
 import com.ferro.detector.ui.components.FerroBottomDock
 import com.ferro.detector.ui.components.FerroTopRail
 import com.ferro.detector.ui.screens.LogScreen
-import com.ferro.detector.ui.screens.ScopeScreen
 import com.ferro.detector.ui.screens.ScanScreen
+import com.ferro.detector.ui.screens.ScopeScreen
 import com.ferro.detector.ui.screens.VectorScreen
-import com.ferro.detector.ui.theme.FerroColors
 import com.ferro.detector.ui.theme.FerroTheme
 
 class MainActivity : ComponentActivity() {
@@ -42,16 +48,24 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge(
-            statusBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
-            navigationBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
-        )
         setContent {
-            FerroTheme {
-                val state by viewModel.uiState.collectAsStateWithLifecycle()
+            val state by viewModel.uiState.collectAsStateWithLifecycle()
+
+            // Dynamically switch Android status/nav bar icon contrast for light vs smoked glass
+            LaunchedEffect(state.theme) {
+                val style = if (state.theme.isDark) {
+                    SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
+                } else {
+                    SystemBarStyle.light(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT)
+                }
+                enableEdgeToEdge(statusBarStyle = style, navigationBarStyle = style)
+            }
+
+            FerroTheme(appTheme = state.theme) {
                 FerroInstrumentShell(
                     state = state,
                     onSelectTab = viewModel::selectTab,
+                    onSelectTheme = viewModel::selectTheme,
                     onSelectMode = viewModel::selectMode,
                     onToggleSource = viewModel::toggleSource,
                     onCycleAudio = viewModel::cycleAudioMode,
@@ -86,6 +100,7 @@ class MainActivity : ComponentActivity() {
 fun FerroInstrumentShell(
     state: FerroUiState,
     onSelectTab: (AppTab) -> Unit = {},
+    onSelectTheme: (AppTheme) -> Unit = {},
     onSelectMode: (DetectionMode) -> Unit = {},
     onToggleSource: () -> Unit = {},
     onCycleAudio: () -> Unit = {},
@@ -101,25 +116,16 @@ fun FerroInstrumentShell(
     onToggleCalibrationGuide: () -> Unit = {},
     onDeleteLog: (String) -> Unit = {}
 ) {
-    // Ultra-subtle ambient background warmth reacting gently to high magnetic energy
-    val ambientTint = FerroColors.thermalRamp(state.normalizedIntensity)
-        .copy(alpha = 0.03f + state.normalizedIntensity * 0.06f)
+    val p = FerroTheme.colors
 
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(
-                brush = Brush.verticalGradient(
-                    colors = listOf(Color(0xFF0C0E14), FerroColors.Obsidian, FerroColors.Void)
-                )
-            )
-            .background(
-                brush = Brush.radialGradient(
-                    colors = listOf(ambientTint, Color.Transparent),
-                    radius = 900f
-                )
-            )
+            .background(Brush.verticalGradient(listOf(p.bgTop, p.bgMid, p.bgBottom)))
     ) {
+        // Soft slowly drifting ambient light orbs behind frosted glass surfaces
+        AmbientOrbsBackdrop(intensity = state.normalizedIntensity)
+
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -135,10 +141,14 @@ fun FerroInstrumentShell(
                 onToggleHaptics = onToggleHaptics
             )
 
-            Crossfade(
+            // Silky fade + subtle vertical slide transition between instrument screens
+            AnimatedContent(
                 targetState = state.activeTab,
-                animationSpec = tween(220),
-                label = "tab_crossfade",
+                transitionSpec = {
+                    (fadeIn(tween(240)) + slideInVertically(tween(280)) { it / 28 }) togetherWith
+                        (fadeOut(tween(170)) + slideOutVertically(tween(200)) { -it / 36 })
+                },
+                label = "tab_content",
                 modifier = Modifier.weight(1f)
             ) { tab ->
                 when (tab) {
@@ -157,6 +167,7 @@ fun FerroInstrumentShell(
                     )
                     AppTab.LOG -> LogScreen(
                         state = state,
+                        onSelectTheme = onSelectTheme,
                         onSetAudioMode = onSetAudioMode,
                         onSetSensitivity = onSetSensitivity,
                         onSetDamping = onSetDamping,
@@ -179,27 +190,28 @@ fun FerroInstrumentShell(
     }
 }
 
-private fun samplePreviewState(tab: AppTab, activeSpike: Boolean = true): FerroUiState {
-    val (mag, xyz) = MagnetometerDataSource.buildPreviewHistory(size = 120, peakAmp = if (activeSpike) 92f else 18f)
+private fun samplePreviewState(tab: AppTab, theme: AppTheme): FerroUiState {
+    val (mag, xyz) = MagnetometerDataSource.buildPreviewHistory(size = 120, peakAmp = 88f)
     return FerroUiState(
         activeTab = tab,
+        theme = theme,
         isLiveHardware = true,
         hasHardwareSensor = true,
         audioMode = AudioMode.GEIGER,
-        x = if (activeSpike) 46.8f else 14.2f,
-        y = if (activeSpike) -58.4f else -25.0f,
-        z = if (activeSpike) 108.6f else 39.2f,
-        magnitude = if (activeSpike) 131.9f else 48.6f,
+        x = 42.4f,
+        y = -52.8f,
+        z = 96.2f,
+        magnitude = 117.8f,
         baselineUt = 45.7f,
         baselineX = 12.4f,
         baselineY = -24.1f,
         baselineZ = 36.8f,
-        peakUt = if (activeSpike) 148.6f else 56.2f,
-        peakDeltaUt = if (activeSpike) 102.9f else 10.5f,
-        noiseFloorRms = 0.28f,
+        peakUt = 148.6f,
+        peakDeltaUt = 94.2f,
+        noiseFloorRms = 0.24f,
         minSessionUt = 43.2f,
         maxSessionUt = 148.6f,
-        avgSessionUt = 68.4f,
+        avgSessionUt = 66.4f,
         historyMag = mag,
         historyDeltaX = xyz.first,
         historyDeltaY = xyz.second,
@@ -209,34 +221,26 @@ private fun samplePreviewState(tab: AppTab, activeSpike: Boolean = true): FerroU
     )
 }
 
-@Preview(name = "Scan - Target Lock", showBackground = true, backgroundColor = 0xFF090A0E, widthDp = 412, heightDp = 915)
+@Preview(name = "Alabaster Glass", showBackground = true, widthDp = 412, heightDp = 915)
 @Composable
-fun ScanTargetLockPreview() {
-    FerroTheme {
-        FerroInstrumentShell(state = samplePreviewState(AppTab.SCAN, activeSpike = true))
+fun AlabasterScanPreview() {
+    FerroTheme(appTheme = AppTheme.ALABASTER) {
+        FerroInstrumentShell(state = samplePreviewState(AppTab.SCAN, AppTheme.ALABASTER))
     }
 }
 
-@Preview(name = "Vector 3D Dipole", showBackground = true, backgroundColor = 0xFF090A0E, widthDp = 412, heightDp = 915)
+@Preview(name = "Smoked Titanium", showBackground = true, widthDp = 412, heightDp = 915)
 @Composable
-fun VectorDipolePreview() {
-    FerroTheme {
-        FerroInstrumentShell(state = samplePreviewState(AppTab.VECTOR, activeSpike = true))
+fun SmokedScanPreview() {
+    FerroTheme(appTheme = AppTheme.SMOKED) {
+        FerroInstrumentShell(state = samplePreviewState(AppTab.SCAN, AppTheme.SMOKED))
     }
 }
 
-@Preview(name = "Scope Spectrogram", showBackground = true, backgroundColor = 0xFF090A0E, widthDp = 412, heightDp = 915)
+@Preview(name = "Glacier Silver", showBackground = true, widthDp = 412, heightDp = 915)
 @Composable
-fun ScopeSpectrogramPreview() {
-    FerroTheme {
-        FerroInstrumentShell(state = samplePreviewState(AppTab.SCOPE, activeSpike = true))
-    }
-}
-
-@Preview(name = "Log & Calibration", showBackground = true, backgroundColor = 0xFF090A0E, widthDp = 412, heightDp = 915)
-@Composable
-fun LogArchivePreview() {
-    FerroTheme {
-        FerroInstrumentShell(state = samplePreviewState(AppTab.LOG, activeSpike = true).copy(showCalibrationSheet = true))
+fun GlacierScanPreview() {
+    FerroTheme(appTheme = AppTheme.GLACIER) {
+        FerroInstrumentShell(state = samplePreviewState(AppTab.SCAN, AppTheme.GLACIER))
     }
 }

@@ -24,7 +24,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.ferro.detector.ui.theme.FerroColors
+import com.ferro.detector.ui.theme.FerroTheme
 import com.ferro.detector.ui.theme.FerroType
 import kotlin.math.abs
 
@@ -34,17 +34,18 @@ fun OscilloscopeCard(
     baselineUt: Float,
     scaleMax: Float,
     noiseRms: Float,
-    height: Dp = 124.dp,
-    headerLabel: String = "FLUX OSCILLOSCOPE",
+    height: Dp = 112.dp,
+    headerLabel: String = "FLUX TRACE",
     rightBadge: String = "60 HZ",
     showRibbon: Boolean = true,
     modifier: Modifier = Modifier
 ) {
+    val p = FerroTheme.colors
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .machinedCard(cornerRadius = 18.dp)
-            .padding(12.dp)
+            .machinedCard(cornerRadius = 22.dp, elevation = 10.dp)
+            .padding(14.dp)
     ) {
         Row(
             modifier = Modifier
@@ -55,14 +56,14 @@ fun OscilloscopeCard(
         ) {
             Text(
                 text = headerLabel,
-                style = FerroType.MicroLabel.copy(color = FerroColors.InkSecondary)
+                style = FerroType.MicroLabel.copy(color = p.inkSecondary)
             )
             Text(
                 text = "RMS %.2f µT  ·  %s".format(noiseRms, rightBadge),
                 style = FerroType.MicroLabel.copy(
-                    color = FerroColors.InkMuted,
+                    color = p.inkMuted,
                     fontSize = 8.5.sp,
-                    letterSpacing = 1.2.sp
+                    letterSpacing = 1.1.sp
                 )
             )
         }
@@ -71,36 +72,22 @@ fun OscilloscopeCard(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(height)
-                .instrumentWell(cornerRadius = 12.dp)
+                .instrumentWell(cornerRadius = 14.dp)
         ) {
-            val ribbonH = if (showRibbon) 10.dp.toPx() else 0f
+            val ribbonH = if (showRibbon) 8.dp.toPx() else 0f
             val plotH = size.height - ribbonH
             val padY = 12.dp.toPx()
             val usableH = (plotH - padY * 2f).coerceAtLeast(10f)
 
-            // Fine scientific graticule
-            val vCols = 8
-            for (c in 1 until vCols) {
-                val x = (size.width / vCols) * c
-                drawLine(
-                    color = FerroColors.GridLine,
-                    start = Offset(x, 0f),
-                    end = Offset(x, plotH),
-                    strokeWidth = 0.75.dp.toPx()
-                )
+            for (c in 1 until 8) {
+                val x = (size.width / 8f) * c
+                drawLine(p.gridLine, Offset(x, 0f), Offset(x, plotH), 0.75.dp.toPx())
             }
-            val hRows = 4
-            for (r in 1 until hRows) {
-                val y = (plotH / hRows) * r
-                drawLine(
-                    color = FerroColors.GridLine,
-                    start = Offset(0f, y),
-                    end = Offset(size.width, y),
-                    strokeWidth = 0.75.dp.toPx()
-                )
+            for (r in 1 until 4) {
+                val y = (plotH / 4f) * r
+                drawLine(p.gridLine, Offset(0f, y), Offset(size.width, y), 0.75.dp.toPx())
             }
 
-            // Determine dynamic symmetric Y scale anchored around baseline
             val data = if (samples.size >= 2) samples else listOf(baselineUt, baselineUt)
             val maxObservedDelta = data.maxOfOrNull { abs(it - baselineUt) } ?: 0f
             val halfSpan = maxOf(scaleMax * 0.42f, maxObservedDelta * 1.18f, 18f)
@@ -112,17 +99,15 @@ fun OscilloscopeCard(
                 return plotH - padY - norm * usableH
             }
 
-            // Dashed zero/baseline reference rule
             val baseY = mapY(baselineUt)
             drawLine(
-                color = FerroColors.InkGhost,
+                color = p.inkGhost,
                 start = Offset(0f, baseY),
                 end = Offset(size.width, baseY),
                 strokeWidth = 1.dp.toPx(),
-                pathEffect = PathEffect.dashPathEffect(floatArrayOf(8f, 8f), 0f)
+                pathEffect = PathEffect.dashPathEffect(floatArrayOf(7f, 7f), 0f)
             )
 
-            // Build smooth polyline & area fill path
             val linePath = Path()
             val fillPath = Path()
             val stepX = size.width / (data.size - 1).coerceAtLeast(1)
@@ -146,57 +131,44 @@ fun OscilloscopeCard(
             fillPath.close()
 
             val lastDeltaNorm = (abs(data.last() - baselineUt) / scaleMax).coerceIn(0f, 1f)
-            val strokeColor = FerroColors.thermalRamp(lastDeltaNorm)
+            val strokeColor = if (lastDeltaNorm > 0.14f) p.thermalRamp(lastDeltaNorm) else p.inkPrimary.copy(alpha = 0.78f)
 
             drawPath(
                 path = fillPath,
                 brush = Brush.verticalGradient(
-                    colors = listOf(strokeColor.copy(alpha = 0.28f), strokeColor.copy(alpha = 0.01f)),
+                    colors = listOf(strokeColor.copy(alpha = if (p.isDark) 0.28f else 0.18f), Color.Transparent),
                     startY = 0f,
                     endY = plotH
                 )
             )
-
             drawPath(
                 path = linePath,
                 color = strokeColor,
-                style = Stroke(width = 1.8.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
+                style = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
             )
 
-            // Live trace cursor dot on right edge
             val lastY = mapY(data.last())
             drawCircle(
-                brush = Brush.radialGradient(
-                    colors = listOf(strokeColor.copy(alpha = 0.7f), Color.Transparent),
-                    center = Offset(size.width - 2.dp.toPx(), lastY),
-                    radius = 10.dp.toPx()
-                ),
-                radius = 10.dp.toPx(),
+                color = strokeColor.copy(alpha = 0.28f),
+                radius = 7.dp.toPx(),
                 center = Offset(size.width - 2.dp.toPx(), lastY)
             )
             drawCircle(
-                color = Color.White,
-                radius = 2.6.dp.toPx(),
+                color = strokeColor,
+                radius = 3.dp.toPx(),
                 center = Offset(size.width - 2.dp.toPx(), lastY)
             )
 
-            // Bottom thermal waterfall intensity ribbon
             if (showRibbon) {
                 val cellW = size.width / data.size.coerceAtLeast(1)
                 data.forEachIndexed { idx, v ->
                     val norm = (abs(v - baselineUt) / scaleMax).coerceIn(0f, 1f)
                     drawRect(
-                        color = FerroColors.spectrogramColor(norm),
+                        color = p.spectrogramColor(norm),
                         topLeft = Offset(idx * cellW, plotH + 1.dp.toPx()),
                         size = Size(cellW + 0.8f, ribbonH - 1.dp.toPx())
                     )
                 }
-                drawLine(
-                    color = FerroColors.Hairline,
-                    start = Offset(0f, plotH),
-                    end = Offset(size.width, plotH),
-                    strokeWidth = 0.75.dp.toPx()
-                )
             }
         }
     }

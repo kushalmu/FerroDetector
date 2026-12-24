@@ -1,18 +1,22 @@
 package com.ferro.detector.ui.screens
 
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -32,8 +36,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -43,7 +47,8 @@ import com.ferro.detector.ui.components.OscilloscopeCard
 import com.ferro.detector.ui.components.PrecisionRadialGauge
 import com.ferro.detector.ui.components.TriAxisBarStrip
 import com.ferro.detector.ui.components.machinedCard
-import com.ferro.detector.ui.theme.FerroColors
+import com.ferro.detector.ui.components.tactileClickable
+import com.ferro.detector.ui.theme.FerroTheme
 import com.ferro.detector.ui.theme.FerroType
 
 @Composable
@@ -62,12 +67,11 @@ fun ScanScreen(
         modifier = modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = 16.dp),
+            .padding(horizontal = 18.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Spacer(modifier = Modifier.height(2.dp))
 
-        // Crown Jewel Precision Radial Gauge
         PrecisionRadialGauge(
             intensity = state.normalizedIntensity,
             peakDeltaUt = state.peakDeltaUt,
@@ -78,20 +82,19 @@ fun ScanScreen(
             mode = state.mode,
             tier = state.signalTier,
             isFrozen = state.isFrozen,
+            tarePulseToken = state.tarePulseToken,
             onClearPeak = onClearPeak
-        )
-
-        Spacer(modifier = Modifier.height(8.dp))
-
-        // Machined Mode Selector Strip
-        ModeSegmentedBar(
-            selected = state.mode,
-            onSelect = onSelectMode
         )
 
         Spacer(modifier = Modifier.height(10.dp))
 
-        // Bipolar Tri-Axis Vector Bars
+        SlidingModeSelector(
+            selected = state.mode,
+            onSelect = onSelectMode
+        )
+
+        Spacer(modifier = Modifier.height(12.dp))
+
         TriAxisBarStrip(
             deltaX = state.deltaX,
             deltaY = state.deltaY,
@@ -99,9 +102,8 @@ fun ScanScreen(
             scaleMax = state.mode.scaleMax
         )
 
-        Spacer(modifier = Modifier.height(10.dp))
+        Spacer(modifier = Modifier.height(12.dp))
 
-        // Live Scrolling Oscilloscope + Thermal Ribbon
         OscilloscopeCard(
             samples = state.historyMag.takeLast(96),
             baselineUt = state.baselineUt,
@@ -112,90 +114,91 @@ fun ScanScreen(
             rightBadge = state.audioMode.label
         )
 
-        Spacer(modifier = Modifier.height(12.dp))
+        Spacer(modifier = Modifier.height(14.dp))
 
-        // Tactile 3-Button Instrument Control Strip
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            InstrumentActionButton(
+            GlassActionButton(
                 label = "ZERO",
-                sublabel = "TARE",
                 icon = Icons.Rounded.MyLocation,
                 emphasized = false,
                 active = false,
                 onClick = onTare,
                 modifier = Modifier.weight(1f)
             )
-            InstrumentActionButton(
+            GlassActionButton(
                 label = if (state.isFrozen) "RESUME" else "HOLD",
-                sublabel = if (state.isFrozen) "FROZEN" else "FREEZE",
                 icon = if (state.isFrozen) Icons.Rounded.PlayArrow else Icons.Rounded.Pause,
                 emphasized = false,
                 active = state.isFrozen,
                 onClick = onToggleFreeze,
                 modifier = Modifier.weight(1f)
             )
-            InstrumentActionButton(
-                label = if (justPinned) "SAVED" else "LOG PIN",
-                sublabel = if (justPinned) "ARCHIVED" else "SNAPSHOT",
+            GlassActionButton(
+                label = if (justPinned) "SAVED" else "PIN",
                 icon = if (justPinned) Icons.Rounded.Check else Icons.Rounded.BookmarkAdd,
                 emphasized = true,
                 active = justPinned,
                 onClick = onPinAnomaly,
-                modifier = Modifier.weight(1.18f)
+                modifier = Modifier.weight(1.1f)
             )
         }
 
-        Spacer(modifier = Modifier.height(92.dp))
+        Spacer(modifier = Modifier.height(104.dp))
     }
 }
 
 @Composable
-private fun ModeSegmentedBar(
+private fun SlidingModeSelector(
     selected: DetectionMode,
     onSelect: (DetectionMode) -> Unit
 ) {
-    Row(
+    val p = FerroTheme.colors
+    val modes = DetectionMode.entries
+    val idx = modes.indexOf(selected).coerceAtLeast(0)
+
+    BoxWithConstraints(
         modifier = Modifier
             .fillMaxWidth()
-            .machinedCard(cornerRadius = 14.dp, topColor = Color(0xFF101319), bottomColor = Color(0xFF0B0D12))
-            .padding(4.dp),
-        horizontalArrangement = Arrangement.spacedBy(4.dp)
+            .height(42.dp)
+            .machinedCard(cornerRadius = 100.dp, elevation = 6.dp)
+            .padding(4.dp)
     ) {
-        DetectionMode.entries.forEach { mode ->
-            val isSelected = mode == selected
-            val fg by animateColorAsState(
-                targetValue = if (isSelected) FerroColors.InkPrimary else FerroColors.InkMuted,
-                animationSpec = tween(180),
-                label = "mode_fg"
-            )
-            Box(
-                contentAlignment = Alignment.Center,
-                modifier = Modifier
-                    .weight(1f)
-                    .height(34.dp)
-                    .clip(RoundedCornerShape(10.dp))
-                    .background(
-                        if (isSelected) Color(0xFF1D222D) else Color.Transparent
-                    )
-                    .border(
-                        width = if (isSelected) 0.75.dp else 0.dp,
-                        color = if (isSelected) FerroColors.SpecularEdge else Color.Transparent,
-                        shape = RoundedCornerShape(10.dp)
-                    )
-                    .clickable { onSelect(mode) }
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    if (isSelected) {
-                        Box(
-                            modifier = Modifier
-                                .size(4.5.dp)
-                                .background(FerroColors.Vermilion, RoundedCornerShape(100.dp))
-                        )
-                        Spacer(modifier = Modifier.width(5.dp))
-                    }
+        val slotW = maxWidth / modes.size
+        val pillX by animateDpAsState(
+            targetValue = slotW * idx,
+            animationSpec = spring(dampingRatio = 0.72f, stiffness = 380f),
+            label = "mode_pill"
+        )
+
+        Box(
+            modifier = Modifier
+                .offset(x = pillX)
+                .width(slotW)
+                .fillMaxHeight()
+                .shadow(5.dp, RoundedCornerShape(100.dp), ambientColor = p.lensShadow, spotColor = p.lensShadow)
+                .clip(RoundedCornerShape(100.dp))
+                .background(Brush.verticalGradient(listOf(p.lensTop, p.lensBottom)))
+                .border(0.9.dp, p.lensRim, RoundedCornerShape(100.dp))
+        )
+
+        Row(modifier = Modifier.fillMaxSize()) {
+            modes.forEach { mode ->
+                val active = mode == selected
+                val fg by animateColorAsState(
+                    targetValue = if (active) p.inkPrimary else p.inkMuted,
+                    animationSpec = tween(200),
+                    label = "mode_fg"
+                )
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxHeight()
+                        .tactileClickable(pressedScale = 0.94f) { onSelect(mode) }
+                ) {
                     Text(
                         text = mode.label,
                         style = FerroType.MicroLabel.copy(
@@ -211,67 +214,56 @@ private fun ModeSegmentedBar(
 }
 
 @Composable
-private fun InstrumentActionButton(
+private fun GlassActionButton(
     label: String,
-    sublabel: String,
     icon: ImageVector,
     emphasized: Boolean,
     active: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val shape = RoundedCornerShape(16.dp)
-    val bgBrush = when {
-        emphasized && !active -> Brush.verticalGradient(listOf(Color(0xFF2B1714), Color(0xFF190E0C)))
-        active -> Brush.verticalGradient(listOf(Color(0xFF251E12), Color(0xFF15110B)))
-        else -> Brush.verticalGradient(listOf(Color(0xFF171B24), Color(0xFF101319)))
+    val p = FerroTheme.colors
+    val shape = RoundedCornerShape(18.dp)
+    val contentTint = when {
+        emphasized -> p.primaryButtonInk
+        active -> p.accent
+        else -> p.inkPrimary
     }
-    val borderColor = when {
-        emphasized && !active -> FerroColors.Vermilion.copy(alpha = 0.55f)
-        active -> FerroColors.Amber.copy(alpha = 0.65f)
-        else -> FerroColors.SpecularEdge.copy(alpha = 0.75f)
-    }
-    val iconTint = when {
-        emphasized && !active -> FerroColors.Vermilion
-        active -> FerroColors.Amber
-        else -> FerroColors.InkPrimary
+
+    val mod = if (emphasized) {
+        modifier
+            .height(50.dp)
+            .tactileClickable(pressedScale = 0.92f, onClick = onClick)
+            .shadow(10.dp, shape, ambientColor = p.glassShadow, spotColor = p.glassShadow)
+            .clip(shape)
+            .background(Brush.verticalGradient(listOf(p.primaryButtonTop, p.primaryButtonBottom)))
+            .border(0.9.dp, p.glassEdgeTop.copy(alpha = 0.35f), shape)
+    } else {
+        modifier
+            .height(50.dp)
+            .tactileClickable(pressedScale = 0.92f, onClick = onClick)
+            .machinedCard(cornerRadius = 18.dp, elevation = 7.dp)
     }
 
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.Center,
-        modifier = modifier
-            .height(54.dp)
-            .clip(shape)
-            .background(bgBrush, shape)
-            .border(0.85.dp, borderColor, shape)
-            .clickable(onClick = onClick)
-            .padding(horizontal = 10.dp)
+        modifier = mod.padding(horizontal = 10.dp)
     ) {
         Icon(
             imageVector = icon,
             contentDescription = label,
-            tint = iconTint,
-            modifier = Modifier.size(18.dp)
+            tint = contentTint,
+            modifier = Modifier.size(16.dp)
         )
-        Spacer(modifier = Modifier.width(8.dp))
-        Column {
-            Text(
-                text = label,
-                style = FerroType.MicroLabel.copy(
-                    color = if (emphasized && !active) Color(0xFFFFDDD6) else FerroColors.InkPrimary,
-                    fontSize = 9.5.sp,
-                    letterSpacing = 1.3.sp
-                )
+        Spacer(modifier = Modifier.width(6.dp))
+        Text(
+            text = label,
+            style = FerroType.MicroLabel.copy(
+                color = contentTint,
+                fontSize = 9.5.sp,
+                letterSpacing = 1.4.sp
             )
-            Text(
-                text = sublabel,
-                style = FerroType.MicroLabel.copy(
-                    color = FerroColors.InkMuted,
-                    fontSize = 7.5.sp,
-                    letterSpacing = 1.1.sp
-                )
-            )
-        }
+        )
     }
 }

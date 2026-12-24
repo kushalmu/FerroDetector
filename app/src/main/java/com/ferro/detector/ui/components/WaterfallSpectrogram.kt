@@ -15,10 +15,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.ferro.detector.ui.theme.FerroColors
+import com.ferro.detector.ui.theme.FerroTheme
 import com.ferro.detector.ui.theme.FerroType
 import kotlin.math.abs
 
@@ -32,10 +31,11 @@ fun MultiChannelWaterfall(
     scaleMax: Float,
     modifier: Modifier = Modifier
 ) {
+    val p = FerroTheme.colors
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .machinedCard(cornerRadius = 18.dp)
+            .machinedCard(cornerRadius = 22.dp, elevation = 10.dp)
             .padding(14.dp)
     ) {
         Row(
@@ -43,54 +43,44 @@ fun MultiChannelWaterfall(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
+            Text("THERMAL SPECTROGRAM", style = FerroType.MicroLabel.copy(color = p.inkSecondary))
             Text(
-                text = "THERMAL SPECTROGRAM",
-                style = FerroType.MicroLabel.copy(color = FerroColors.InkSecondary)
-            )
-            Text(
-                text = "OBSIDIAN → AMBER → VERMILION",
-                style = FerroType.MicroLabel.copy(color = FerroColors.InkGhost, fontSize = 8.sp, letterSpacing = 1.0.sp)
+                text = "4-CHANNEL INTENSITY",
+                style = FerroType.MicroLabel.copy(color = p.inkGhost, fontSize = 8.sp)
             )
         }
         Spacer(modifier = Modifier.height(10.dp))
-
-        WaterfallStripRow(label = "Δ|B|", values = historyMag.map { abs(it - baselineUt) }, scaleMax = scaleMax)
+        WaterfallStripRow("Δ|B|", historyMag.map { abs(it - baselineUt) }, scaleMax)
         Spacer(modifier = Modifier.height(6.dp))
-        WaterfallStripRow(label = "Δ X", values = historyDx.map { abs(it) }, scaleMax = scaleMax * 0.7f)
+        WaterfallStripRow("Δ X", historyDx.map { abs(it) }, scaleMax * 0.7f)
         Spacer(modifier = Modifier.height(6.dp))
-        WaterfallStripRow(label = "Δ Y", values = historyDy.map { abs(it) }, scaleMax = scaleMax * 0.7f)
+        WaterfallStripRow("Δ Y", historyDy.map { abs(it) }, scaleMax * 0.7f)
         Spacer(modifier = Modifier.height(6.dp))
-        WaterfallStripRow(label = "Δ Z", values = historyDz.map { abs(it) }, scaleMax = scaleMax * 0.7f)
+        WaterfallStripRow("Δ Z", historyDz.map { abs(it) }, scaleMax * 0.7f)
     }
 }
 
 @Composable
-private fun WaterfallStripRow(
-    label: String,
-    values: List<Float>,
-    scaleMax: Float
-) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
+private fun WaterfallStripRow(label: String, values: List<Float>, scaleMax: Float) {
+    val p = FerroTheme.colors
+    Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Text(
             text = label,
-            style = FerroType.MicroLabel.copy(color = FerroColors.InkMuted, fontSize = 8.5.sp),
+            style = FerroType.MicroLabel.copy(color = p.inkMuted, fontSize = 8.5.sp),
             modifier = Modifier.padding(end = 8.dp)
         )
         Canvas(
             modifier = Modifier
                 .weight(1f)
                 .height(22.dp)
-                .instrumentWell(cornerRadius = 6.dp)
+                .instrumentWell(cornerRadius = 7.dp)
         ) {
             val data = if (values.isNotEmpty()) values else listOf(0f)
             val cellW = size.width / data.size.coerceAtLeast(1)
             data.forEachIndexed { i, v ->
                 val norm = (v / scaleMax.coerceAtLeast(1f)).coerceIn(0f, 1f)
                 drawRect(
-                    color = FerroColors.spectrogramColor(norm),
+                    color = p.spectrogramColor(norm),
                     topLeft = Offset(i * cellW, 0f),
                     size = Size(cellW + 0.8f, size.height)
                 )
@@ -105,10 +95,11 @@ fun IntensityHistogramCard(
     scaleMax: Float,
     modifier: Modifier = Modifier
 ) {
+    val p = FerroTheme.colors
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .machinedCard(cornerRadius = 18.dp)
+            .machinedCard(cornerRadius = 22.dp, elevation = 10.dp)
             .padding(14.dp)
     ) {
         Row(
@@ -116,13 +107,10 @@ fun IntensityHistogramCard(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Text(
-                text = "SIGNAL DISTRIBUTION",
-                style = FerroType.MicroLabel.copy(color = FerroColors.InkSecondary)
-            )
+            Text("SIGNAL DISTRIBUTION", style = FerroType.MicroLabel.copy(color = p.inkSecondary))
             Text(
                 text = "0 – ${scaleMax.toInt()} µT",
-                style = FerroType.MicroLabel.copy(color = FerroColors.InkMuted, fontSize = 8.5.sp)
+                style = FerroType.MicroLabel.copy(color = p.inkMuted, fontSize = 8.5.sp)
             )
         }
         Spacer(modifier = Modifier.height(10.dp))
@@ -130,7 +118,7 @@ fun IntensityHistogramCard(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(74.dp)
-                .instrumentWell(cornerRadius = 10.dp)
+                .instrumentWell(cornerRadius = 12.dp)
                 .padding(horizontal = 8.dp, vertical = 10.dp)
         ) {
             val count = bins.size.coerceAtLeast(1)
@@ -138,14 +126,12 @@ fun IntensityHistogramCard(
             val barW = ((size.width - gap * (count - 1)) / count).coerceAtLeast(2f)
             bins.forEachIndexed { i, level ->
                 val frac = i.toFloat() / (count - 1).coerceAtLeast(1)
-                val barH = (level.coerceIn(0.05f, 1f)) * size.height
-                val x = i * (barW + gap)
-                val y = size.height - barH
+                val barH = level.coerceIn(0.06f, 1f) * size.height
                 drawRoundRect(
-                    color = if (level < 0.08f) Color(0xFF1A1F28) else FerroColors.thermalRamp(frac),
-                    topLeft = Offset(x, y),
+                    color = if (level < 0.08f) p.dialTrack else p.thermalRamp(frac),
+                    topLeft = Offset(i * (barW + gap), size.height - barH),
                     size = Size(barW, barH),
-                    cornerRadius = CornerRadius(2.dp.toPx(), 2.dp.toPx())
+                    cornerRadius = CornerRadius(3.dp.toPx(), 3.dp.toPx())
                 )
             }
         }

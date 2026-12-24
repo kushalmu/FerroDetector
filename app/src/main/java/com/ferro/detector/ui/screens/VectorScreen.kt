@@ -22,7 +22,7 @@ import com.ferro.detector.ui.components.DipoleOrb3D
 import com.ferro.detector.ui.components.PlanarTargetScope
 import com.ferro.detector.ui.components.TriAxisBarStrip
 import com.ferro.detector.ui.components.machinedCard
-import com.ferro.detector.ui.theme.FerroColors
+import com.ferro.detector.ui.theme.FerroTheme
 import com.ferro.detector.ui.theme.FerroType
 import kotlin.math.sqrt
 
@@ -31,23 +31,23 @@ fun VectorScreen(
     state: FerroUiState,
     modifier: Modifier = Modifier
 ) {
+    val p = FerroTheme.colors
     val planarMag = sqrt(state.deltaX * state.deltaX + state.deltaY * state.deltaY)
 
     Column(
         modifier = modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = 16.dp),
+            .padding(horizontal = 18.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Spacer(modifier = Modifier.height(6.dp))
 
-        // 3D Magnetic Dipole Field Sphere Card
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .machinedCard(cornerRadius = 22.dp)
-                .padding(14.dp)
+                .machinedCard(cornerRadius = 26.dp, elevation = 12.dp)
+                .padding(16.dp)
         ) {
             Row(
                 modifier = Modifier
@@ -55,16 +55,10 @@ fun VectorScreen(
                     .align(Alignment.TopCenter),
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                Text(
-                    text = "3D DIPOLE VECTOR",
-                    style = FerroType.MicroLabel.copy(color = FerroColors.InkSecondary)
-                )
+                Text("3D DIPOLE VECTOR", style = FerroType.MicroLabel.copy(color = p.inkSecondary))
                 Text(
                     text = "Δ|B| %.1f µT".format(state.absDelta),
-                    style = FerroType.MicroLabel.copy(
-                        color = FerroColors.thermalRamp(state.normalizedIntensity),
-                        fontSize = 9.sp
-                    )
+                    style = FerroType.MicroLabel.copy(color = p.thermalRamp(state.normalizedIntensity), fontSize = 9.sp)
                 )
             }
 
@@ -78,53 +72,34 @@ fun VectorScreen(
 
             Text(
                 text = "N·+Y",
-                style = FerroType.MicroLabel.copy(color = FerroColors.InkGhost, fontSize = 8.sp),
-                modifier = Modifier
-                    .align(Alignment.TopCenter)
-                    .padding(top = 26.dp)
+                style = FerroType.MicroLabel.copy(color = p.inkGhost, fontSize = 8.sp),
+                modifier = Modifier.align(Alignment.TopCenter).padding(top = 26.dp)
             )
             Text(
                 text = "Z DIP %+.0f°".format(state.inclinationDeg),
-                style = FerroType.MicroLabel.copy(color = FerroColors.InkMuted, fontSize = 8.sp),
+                style = FerroType.MicroLabel.copy(color = p.inkMuted, fontSize = 8.sp),
                 modifier = Modifier.align(Alignment.BottomStart)
             )
             Text(
                 text = "PERSP 24°",
-                style = FerroType.MicroLabel.copy(color = FerroColors.InkGhost, fontSize = 8.sp),
+                style = FerroType.MicroLabel.copy(color = p.inkGhost, fontSize = 8.sp),
                 modifier = Modifier.align(Alignment.BottomEnd)
             )
         }
 
-        Spacer(modifier = Modifier.height(10.dp))
+        Spacer(modifier = Modifier.height(12.dp))
 
-        // Directional Telemetry Trio
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            VectorStatTile(
-                label = "AZIMUTH",
-                value = "%03.0f°".format(state.azimuthDeg),
-                unit = "BEARING",
-                modifier = Modifier.weight(1f)
-            )
-            VectorStatTile(
-                label = "INCLINE",
-                value = "%+.1f°".format(state.inclinationDeg),
-                unit = "DIP ANGLE",
-                modifier = Modifier.weight(1f)
-            )
-            VectorStatTile(
-                label = "PLANAR",
-                value = "%.1f".format(planarMag),
-                unit = "µT XY",
-                modifier = Modifier.weight(1f)
-            )
+            VectorStatTile("AZIMUTH", "%03.0f°".format(state.azimuthDeg), "BEARING", Modifier.weight(1f))
+            VectorStatTile("INCLINE", "%+.1f°".format(state.inclinationDeg), "DIP ANGLE", Modifier.weight(1f))
+            VectorStatTile("PLANAR", "%.1f".format(planarMag), "µT XY", Modifier.weight(1f))
         }
 
-        Spacer(modifier = Modifier.height(10.dp))
+        Spacer(modifier = Modifier.height(12.dp))
 
-        // Leica Planar X/Y Crosshair Target Scope
         PlanarTargetScope(
             deltaX = state.deltaX,
             deltaY = state.deltaY,
@@ -132,44 +107,26 @@ fun VectorScreen(
             scaleMax = state.mode.scaleMax
         )
 
-        Spacer(modifier = Modifier.height(10.dp))
+        Spacer(modifier = Modifier.height(12.dp))
 
-        TriAxisBarStrip(
-            deltaX = state.deltaX,
-            deltaY = state.deltaY,
-            deltaZ = state.deltaZ,
-            scaleMax = state.mode.scaleMax
-        )
+        TriAxisBarStrip(state.deltaX, state.deltaY, state.deltaZ, state.mode.scaleMax)
 
-        Spacer(modifier = Modifier.height(92.dp))
+        Spacer(modifier = Modifier.height(104.dp))
     }
 }
 
 @Composable
-private fun VectorStatTile(
-    label: String,
-    value: String,
-    unit: String,
-    modifier: Modifier = Modifier
-) {
+private fun VectorStatTile(label: String, value: String, unit: String, modifier: Modifier = Modifier) {
+    val p = FerroTheme.colors
     Column(
         modifier = modifier
-            .machinedCard(cornerRadius = 15.dp)
+            .machinedCard(cornerRadius = 18.dp, elevation = 8.dp)
             .padding(horizontal = 12.dp, vertical = 12.dp)
     ) {
-        Text(
-            text = label,
-            style = FerroType.MicroLabel.copy(color = FerroColors.InkMuted, fontSize = 8.5.sp)
-        )
+        Text(label, style = FerroType.MicroLabel.copy(color = p.inkMuted, fontSize = 8.5.sp))
         Spacer(modifier = Modifier.height(4.dp))
-        Text(
-            text = value,
-            style = FerroType.TelemetryLarge.copy(color = FerroColors.InkPrimary)
-        )
+        Text(value, style = FerroType.TelemetryLarge.copy(color = p.inkPrimary))
         Spacer(modifier = Modifier.height(2.dp))
-        Text(
-            text = unit,
-            style = FerroType.MicroLabel.copy(color = FerroColors.InkGhost, fontSize = 7.5.sp)
-        )
+        Text(unit, style = FerroType.MicroLabel.copy(color = p.inkGhost, fontSize = 7.5.sp))
     }
 }
